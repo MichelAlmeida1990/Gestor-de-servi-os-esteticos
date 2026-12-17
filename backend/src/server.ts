@@ -8,6 +8,7 @@ import { professionalRoutes } from './routes/professionals';
 import { serviceRoutes } from './routes/services';
 import { appointmentRoutes } from './routes/appointments';
 import { transactionRoutes } from './routes/transactions';
+import { publicRoutes } from './routes/public';
 import authenticatePlugin from './plugins/authenticate';
 
 const server = Fastify({
@@ -75,6 +76,7 @@ async function buildServer() {
   await server.register(serviceRoutes);
   await server.register(appointmentRoutes);
   await server.register(transactionRoutes);
+  await server.register(publicRoutes);
 
   return server;
 }

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Sparkles, TrendingUp, Users, Calendar, DollarSign, Scissors, ArrowRight, Star } from 'lucide-react';
+import { Sparkles, TrendingUp, Users, Calendar, DollarSign, Scissors, ArrowRight, Star, Link2, Copy, Check, MessageCircle } from 'lucide-react';
 import { API_URL } from '@/lib/api';
 
 export default function DashboardPage() {
@@ -16,6 +16,8 @@ export default function DashboardPage() {
     monthlyRevenue: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [publicSlug, setPublicSlug] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     loadStats();
@@ -49,6 +51,14 @@ export default function DashboardPage() {
           headers: { Authorization: `Bearer ${token}` },
         }),
       ]);
+
+      const meRes = await fetch(`${API_URL}/auth/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (meRes.ok) {
+        const meData = await meRes.json();
+        setPublicSlug(meData.establishment?.slug || null);
+      }
 
       const clientsData = await clientsRes.json();
       const professionalsData = await professionalsRes.json();
@@ -139,6 +149,46 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Link público de agendamento */}
+      {publicSlug && (
+        <Card className="border-2 border-accent/40">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base md:text-lg flex items-center gap-2">
+              <Link2 className="w-5 h-5 text-accent" /> Seu link de agendamento online
+            </CardTitle>
+            <CardDescription>
+              Coloque na bio do Instagram e mande no WhatsApp: suas clientes agendam sozinhas
+              e o pedido cai na sua agenda aguardando confirmação.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col sm:flex-row gap-2">
+            <code className="flex-1 rounded-lg bg-muted px-3 py-2 text-sm break-all">
+              {typeof window !== 'undefined' ? `${window.location.origin}/agendar/${publicSlug}` : `/agendar/${publicSlug}`}
+            </code>
+            <Button
+              variant="outline"
+              onClick={async () => {
+                await navigator.clipboard.writeText(`${window.location.origin}/agendar/${publicSlug}`);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
+              }}
+            >
+              {copied ? <Check className="w-4 h-4 mr-2" /> : <Copy className="w-4 h-4 mr-2" />}
+              {copied ? 'Copiado!' : 'Copiar link'}
+            </Button>
+            <Button asChild>
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(`Agende seu horário online: ${typeof window !== 'undefined' ? window.location.origin : ''}/agendar/${publicSlug}`)}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MessageCircle className="w-4 h-4 mr-2" /> Compartilhar no WhatsApp
+              </a>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Cards de Estatísticas Premium */}
       <div className="grid gap-4 md:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">

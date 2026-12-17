@@ -2,6 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
 import { hashPassword, comparePassword } from '../lib/auth';
+import { generateUniqueSlug, SLUG_PATTERN } from '../lib/slug';
 
 const registerSchema = z.object({
   email: z.string().email(),
@@ -53,6 +54,7 @@ export async function authRoutes(fastify: FastifyInstance) {
           establishments: {
             create: {
               name: body.establishmentName,
+              slug: await generateUniqueSlug(body.establishmentName),
             },
           },
         },
@@ -266,5 +268,32 @@ export async function authRoutes(fastify: FastifyInstance) {
       });
     }
   });
-}
 
+  // Editar o slug público do salão (/agendar/<slug>)
+  fastify.put('/auth/establishment/slug', {
+    preHandler: [fastify.authenticate],
+  }, async (request, reply) => {
+    const body = z.object({
+      slug: z.string().trim().toLowerCase().regex(SLUG_PATTERN).min(3).max(60),
+    }).safeParse(request.body);
+    if (!body.success) {
+      return reply.status(400).send({ error: 'Slug inválido. Use letras minúsculas, números e hífens.' });
+    }
+    const user = await prisma.user.findUnique({
+      where: { id: request.user.userId },
+      include: { establishments: true },
+    });
+    if (!user || !user.establishments[0]) {
+      return reply.status(404).send({ error: 'Estabelecimento não encontrado' });
+    }
+    const taken = await prisma.establishment.findUnique({ where: { slug: body.data.slug } });
+    if (taken && taken.id !== user.establishments[0].id) {
+      return reply.status(409).send({ error: 'Esse endereço já está em uso por outro salão.' });
+    }
+    const establishment = await prisma.establishment.update({
+      where: { id: user.establishments[0].id },
+      data: { slug: body.data.slug },
+    });
+    return reply.send({ establishment });
+  });
+}

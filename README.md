@@ -23,7 +23,16 @@ com dados isolados por estabelecimento.
   inicial de serviços de salão/manicure
 - **Financeiro** — receitas e despesas, totais e saldo do período,
   filtro por profissional
-- **Dashboard** — contadores e receita do mês
+- **Dashboard** — contadores, receita do mês e o link público de
+  agendamento do salão (copiar/compartilhar no WhatsApp)
+- **Página pública de agendamento** — cada salão tem um endereço próprio
+  (`/agendar/<slug>`, gerado do nome no registro e editável via API):
+  a cliente escolhe serviço, profissional (ou qualquer um), dia e horário
+  livre de verdade (grade de trabalho do profissional, duração do serviço,
+  agendamentos existentes e antecedência mínima de 2 horas) e envia o
+  pedido com nome e telefone. O agendamento nasce **pendente** na agenda do
+  salão, vinculado à cliente pelo telefone. Sem login, com rate-limit e sem
+  expor dados internos ou de outros salões
 - **Isolamento multi-salão** — cada estabelecimento só acessa os próprios
   dados, incluindo validação de todas as referências entre registros
 
@@ -63,14 +72,13 @@ npm run dev                 # http://localhost:3000
 
 ```
 backend/    API Fastify + Prisma (rotas: auth, clients, professionals,
-            services, appointments, transactions)
-frontend/   Next.js (landing/login, registro e dashboard)
+            services, appointments, transactions, public)
+frontend/   Next.js (landing/login, registro, dashboard e /agendar/<slug>)
 docs/       Documentação de processo, deploy e decisões técnicas
 ```
 
 ## Roadmap (ainda não existe)
 
-- Página pública de agendamento online por salão (link para Instagram/WhatsApp)
 - Lembretes e confirmações automáticas (WhatsApp/e-mail)
 - Fechamento de atendimento com forma de pagamento, desconto e comissão calculada
 - Caixa do dia (abertura/fechamento) e contas a pagar/receber
@@ -79,8 +87,10 @@ docs/       Documentação de processo, deploy e decisões técnicas
 - Relatórios (serviços mais vendidos, clientes para reativar)
 - Recuperação de senha
 
-O schema do banco já prevê produtos, pacotes, caixa e horários de
-trabalho, mas essas áreas ainda não têm rotas nem telas.
+O schema do banco já prevê produtos, pacotes e caixa, mas essas áreas
+ainda não têm rotas nem telas. Horários de trabalho são usados pela página
+pública de agendamento (profissional sem grade cadastrada usa o padrão
+seg–sáb 09h–18h); a tela para editar a grade ainda não existe.
 
 ## Licença
 
