@@ -92,6 +92,19 @@ ainda não têm rotas nem telas. Horários de trabalho são usados pela página
 pública de agendamento (profissional sem grade cadastrada usa o padrão
 seg–sáb 09h–18h); a tela para editar a grade ainda não existe.
 
+## Demo pública (deploy gratuito)
+
+A demo de apresentação roda em Netlify (frontend) + Render (API) + Neon
+(PostgreSQL), tudo nos planos gratuitos. A configuração já está no repo
+(`netlify.toml` e `render.yaml`); o passo a passo completo, na ordem certa
+de criação das contas, está em [`docs/DEPLOY_DEMO.md`](docs/DEPLOY_DEMO.md).
+
+O seed exclusivo da demo (`npm run prisma:seed:demo`, em `backend/`) cria um
+salão fictício de apresentação com página pública
+`/agendar/studio-bella-demo`. A senha do login demo vem da variável
+`DEMO_ADMIN_PASSWORD` — nunca fica no código — e o seed só roda quando
+`DEMO_SEED=true`. Não use esse seed em banco de cliente real.
+
 ## Licença
 
 Proprietário — todos os direitos reservados.

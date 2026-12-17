@@ -1,0 +1,13 @@
+# Frontend do BeautyFlow no Netlify (demo gratuita).
+# A variável NEXT_PUBLIC_API_URL é configurada no painel do Netlify
+# apontando para a URL pública da API no Render (sem barra no final).
+[build]
+  base = "frontend"
+  command = "npm ci && npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

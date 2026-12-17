@@ -1,0 +1,41 @@
+# Blueprint do Render — backend do BeautyFlow (demo gratuita).
+# Documentação: https://render.com/docs/infrastructure-as-code
+services:
+  - type: web
+    name: beautyflow-api-demo
+    runtime: node
+    plan: free
+    region: virginia
+    rootDir: backend
+    buildCommand: npm ci --include=dev && npx prisma generate && npm run build
+    # Aplica migrations pendentes a cada deploy. O seed de demo só roda
+    # quando DEMO_SEED=true (ligue no primeiro deploy, desligue depois).
+    startCommand: >-
+      npx prisma migrate deploy &&
+      if [ "$DEMO_SEED" = "true" ]; then npm run prisma:seed:demo; fi &&
+      npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      # Connection string do Neon (colar no painel do Render; nunca commitar).
+      - key: DATABASE_URL
+        sync: false
+      # Gerado automaticamente pelo Render na criação do serviço.
+      - key: JWT_SECRET
+        generateValue: true
+      # URL final do frontend no Netlify, sem barra no final
+      # (ex.: https://beautyflow-demo.netlify.app).
+      - key: FRONTEND_URL
+        sync: false
+      # Seed de demo: ligue só no primeiro deploy e desligue em seguida.
+      - key: DEMO_SEED
+        value: "false"
+      - key: DEMO_ADMIN_EMAIL
+        value: demo@beautyflow.app
+      # Senha do login demo, definida pelo Michel no painel (mín. 12 caracteres).
+      # Depois do primeiro deploy, apague esta variável do Render.
+      - key: DEMO_ADMIN_PASSWORD
+        sync: false

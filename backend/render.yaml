@@ -1,18 +1,3 @@
-# Configuração para Render (opcional - pode ser feito via dashboard)
-services:
-  - type: web
-    name: beautyflow-backend
-    env: node
-    buildCommand: npm install && npm run build && npx prisma generate
-    startCommand: npm start
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: PORT
-        value: 3001
-    # As outras variáveis (DATABASE_URL, JWT_SECRET, FRONTEND_URL) devem ser adicionadas manualmente no dashboard
-
-
-
-
-
+# O Blueprint oficial do Render fica na RAIZ do repositório: ../render.yaml
+# Este arquivo é apenas um aviso para não haver duas configurações divergentes.
+# Passo a passo: ../docs/DEPLOY_DEMO.md
