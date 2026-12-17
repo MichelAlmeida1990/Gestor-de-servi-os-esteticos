@@ -25,9 +25,14 @@ async function buildServer() {
   // Log para debug
   console.log('🔗 FRONTEND_URL configurada:', frontendUrl);
   
-  // Configurar CORS - permitir todas as origens do Vercel e localhost
+  // CORS restrito ao frontend configurado (+ localhost em desenvolvimento).
+  // FRONTEND_URL aceita lista separada por vírgula.
+  const allowedOrigins = frontendUrl.split(',').map((u) => u.trim()).filter(Boolean);
+  if (process.env.NODE_ENV !== 'production') {
+    allowedOrigins.push('http://localhost:3000', 'http://127.0.0.1:3000');
+  }
   await server.register(cors, {
-    origin: true, // Permitir todas as origens temporariamente para debug
+    origin: allowedOrigins,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
@@ -42,7 +47,17 @@ async function buildServer() {
 
   // JWT
   await server.register(jwt, {
-    secret: process.env.JWT_SECRET || 'beautyflow-secret-key',
+    secret: (() => {
+      const secret = process.env.JWT_SECRET;
+      if (!secret || secret.length < 32) {
+        if (process.env.NODE_ENV === 'production') {
+          throw new Error('JWT_SECRET ausente ou curto demais (mínimo 32 caracteres)');
+        }
+        console.warn('⚠️ JWT_SECRET não configurado: usando segredo de desenvolvimento. NUNCA use assim em produção.');
+        return 'dev-only-secret-nao-usar-em-producao-123456';
+      }
+      return secret;
+    })(),
   });
 
   // Authenticate plugin

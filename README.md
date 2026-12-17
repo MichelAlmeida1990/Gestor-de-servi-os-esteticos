@@ -1,161 +1,87 @@
-# 💅 BeautyFlow - Sistema de Agendamento e Gestão para Salões de Beleza
+# BeautyFlow — Gestão para Salões de Beleza
 
-**BeautyFlow** - A solução completa para gestão de salões de beleza feminino e salões de manicure.
+Sistema web de agendamento e gestão para salões de beleza e manicure:
+agenda, clientes, profissionais, serviços e financeiro em um só lugar,
+com dados isolados por estabelecimento.
 
-Sistema completo de gestão para salões de beleza feminino e salões de manicure, incluindo agendamento, gestão de clientes, profissionais, serviços, produtos, financeiro e relatórios.
+> **Estado atual:** MVP funcional em evolução. As funcionalidades abaixo
+> são as que existem hoje no código. Itens de roadmap estão separados no
+> final, sem promessa de entrega.
 
-## 🎯 Foco do Produto
+## O que funciona hoje
 
-Desenvolvido especificamente para:
-- 💇 Salões de beleza feminino
-- 💅 Salões de manicure
-- ✂️ Estabelecimentos de estética e beleza
+- **Conta e acesso** — registro do salão, login com JWT (expira em 7 dias),
+  rate-limit de tentativas de login, senha com hash bcrypt
+- **Agenda** — agendamentos por dia/mês, filtro por profissional, status
+  (pendente, confirmado, em atendimento, concluído, cancelado, falta),
+  encaixes permitidos; ao concluir, gera histórico da cliente e lança a
+  receita no financeiro automaticamente
+- **Clientes** — cadastro, histórico de atendimentos e anotações,
+  estatísticas por cliente
+- **Profissionais** — cadastro com especialidade e percentual de comissão
+- **Serviços** — cadastro com categoria, duração e preço, com catálogo
+  inicial de serviços de salão/manicure
+- **Financeiro** — receitas e despesas, totais e saldo do período,
+  filtro por profissional
+- **Dashboard** — contadores e receita do mês
+- **Isolamento multi-salão** — cada estabelecimento só acessa os próprios
+  dados, incluindo validação de todas as referências entre registros
 
-## 🚀 Funcionalidades Principais
+## Stack
 
-### Agendamento
-- ✅ Agenda visual (semanal/mensal)
-- ✅ Agendamento online via widget web
-- ✅ Integrações (WhatsApp, Messenger, Instagram)
-- ✅ Notificações automáticas (Email/SMS)
-- ✅ Lembretes para reduzir faltas
+| Camada | Tecnologia |
+| --- | --- |
+| Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS, shadcn/ui |
+| Backend | Node.js, Fastify 5, TypeScript, Zod |
+| Banco | PostgreSQL via Prisma 6 |
+| Auth | JWT + bcrypt, helmet, CORS restrito ao frontend |
 
-### Gestão de Clientes
-- ✅ Cadastro completo de clientes
-- ✅ Histórico de serviços realizados
-- ✅ Aniversários e datas importantes
-- ✅ Observações e preferências
-- ✅ Fidelidade e pacotes
+## Como rodar localmente
 
-### Gestão de Profissionais
-- ✅ Cadastro de profissionais/equipe
-- ✅ Horários de trabalho
-- ✅ Comissões
-- ✅ Serviços por profissional
-- ✅ Performance individual
-
-### Gestão de Serviços
-- ✅ Cadastro de serviços (corte, escova, manicure, etc.)
-- ✅ Categorias (cabelo, unhas, estética, etc.)
-- ✅ Duração e preço
-- ✅ Profissionais associados
-- ✅ Produtos necessários
-
-### Gestão de Produtos
-- ✅ Controle de estoque
-- ✅ Produtos por serviço
-- ✅ Uso por profissional
-- ✅ Alertas de estoque baixo
-- ✅ Relatórios de consumo
-
-### Financeiro
-- ✅ Caixa (abertura/fechamento)
-- ✅ Conta corrente
-- ✅ Receitas e despesas
-- ✅ Comissões de profissionais
-- ✅ Relatórios financeiros
-
-### Relatórios
-- ✅ Receita (diária/semanal/mensal)
-- ✅ Serviços mais vendidos
-- ✅ Performance de profissionais
-- ✅ Clientes mais frequentes
-- ✅ Taxa de comparecimento
-
-## 🛠️ Stack Tecnológica
-
-### Frontend
-- Next.js 14+ (App Router)
-- TypeScript
-- Tailwind CSS + Shadcn/ui
-- React Hook Form + Zod
-- TanStack Query
-- Zustand
-
-### Backend
-- Node.js 20+
-- Fastify
-- Prisma
-- PostgreSQL
-- JWT
-
-### Integrações
-- Resend (Email)
-- Twilio (SMS/WhatsApp)
-- Mercado Pago (Pagamentos)
-
-## 📦 Estrutura do Projeto
-
-```
-app-web-agendamento/
-├── frontend/          # Next.js App
-├── backend/           # Fastify API
-├── shared/            # Código compartilhado
-└── docs/              # Documentação
-```
-
-## 🚀 Como Começar
-
-### Pré-requisitos
-- Node.js 20+
-- PostgreSQL (local ou via Docker)
-- npm ou yarn
-
-### Instalação Local
+Pré-requisitos: Node.js 20+ e PostgreSQL.
 
 ```bash
-# Instalar dependências do frontend
+# Backend
+cd backend
+cp .env.example .env        # preencha DATABASE_URL e JWT_SECRET
+npm install
+npx prisma db push          # cria as tabelas
+npm run prisma:seed         # opcional: salão demo + 31 serviços
+npm run dev                 # API em http://localhost:3001
+
+# Frontend (outro terminal)
 cd frontend
+cp .env.example .env.local  # NEXT_PUBLIC_API_URL=http://localhost:3001
 npm install
-
-# Instalar dependências do backend
-cd ../backend
-npm install
-
-# Configurar variáveis de ambiente
-cp .env.example .env
-# Editar .env com suas configurações
-
-# Rodar migrations do banco
-npx prisma migrate dev
-
-# Iniciar desenvolvimento
-npm run dev
+npm run dev                 # http://localhost:3000
 ```
 
-### 🚀 Deploy em Produção (Gratuito)
+> ⚠️ O seed cria um usuário de demonstração com senha conhecida.
+> **Nunca rode o seed em produção.**
 
-Para fazer deploy usando serviços gratuitos:
+## Estrutura
 
-1. **Leia o guia completo**: [GUIA_DEPLOY_GRATUITO.md](./GUIA_DEPLOY_GRATUITO.md)
-2. **Versão rápida**: [DEPLOY_PASSO_A_PASSO.md](./DEPLOY_PASSO_A_PASSO.md)
-3. **Checklist**: [CHECKLIST_DEPLOY.md](./CHECKLIST_DEPLOY.md)
+```
+backend/    API Fastify + Prisma (rotas: auth, clients, professionals,
+            services, appointments, transactions)
+frontend/   Next.js (landing/login, registro e dashboard)
+docs/       Documentação de processo, deploy e decisões técnicas
+```
 
-**Serviços utilizados:**
-- **Backend + Banco**: Render (Free)
-- **Frontend**: Vercel (Free)
+## Roadmap (ainda não existe)
 
-**Tempo estimado**: 25-30 minutos
+- Página pública de agendamento online por salão (link para Instagram/WhatsApp)
+- Lembretes e confirmações automáticas (WhatsApp/e-mail)
+- Fechamento de atendimento com forma de pagamento, desconto e comissão calculada
+- Caixa do dia (abertura/fechamento) e contas a pagar/receber
+- Controle de produtos/estoque e pacotes de sessões
+- Login da equipe com permissões por papel
+- Relatórios (serviços mais vendidos, clientes para reativar)
+- Recuperação de senha
 
-## 📚 Documentação
+O schema do banco já prevê produtos, pacotes, caixa e horários de
+trabalho, mas essas áreas ainda não têm rotas nem telas.
 
-- [ROADMAP.md](./ROADMAP.md) - Roadmap completo
-- [MVP.md](./MVP.md) - Produto Mínimo Viável
-- [DECISOES_TECNICAS.md](./DECISOES_TECNICAS.md) - Decisões técnicas
+## Licença
 
-## 🎨 Paleta de Cores
-
-- **Azul**: #031f5f (primária)
-- **Azure**: #00afee (secundária)
-- **Rosa neon**: #ca00ca (destaque)
-- **Verde amarelado**: #ccff00 (botões)
-- **Preto**: #000000 (background)
-
-## 📝 Licença
-
-Proprietário - Todos os direitos reservados
-
----
-
-**Desenvolvido com ❤️ para salões de beleza**
-
+Proprietário — todos os direitos reservados.
