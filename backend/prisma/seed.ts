@@ -20,6 +20,7 @@ async function main() {
       establishments: {
         create: {
           name: 'Salão BeautyFlow',
+          slug: 'salao-beautyflow',
           phone: '(11) 99999-9999',
           email: 'contato@beautyflow.com',
         },
@@ -103,7 +104,33 @@ async function main() {
     });
   }
 
+  // Profissional de exemplo com grade seg–sáb, para a página pública
+  // de agendamento (/agendar/salao-beautyflow) já funcionar na demo.
+  const existingProfessional = await prisma.professional.findFirst({
+    where: { establishmentId: establishment.id, name: 'Maria Silva' },
+  });
+  if (!existingProfessional) {
+    await prisma.professional.create({
+      data: {
+        name: 'Maria Silva',
+        phone: '(11) 98888-8888',
+        specialty: 'Cabelo e unhas',
+        commission: 40,
+        establishmentId: establishment.id,
+        workSchedules: {
+          create: [1, 2, 3, 4, 5, 6].map((dayOfWeek) => ({
+            dayOfWeek,
+            startTime: '09:00',
+            endTime: '18:00',
+          })),
+        },
+      },
+    });
+    console.log('💇 Profissional de exemplo criada (Maria Silva, seg–sáb 09h–18h)');
+  }
+
   console.log('✅ Seed concluído!');
+  console.log('🔗 Página pública: /agendar/salao-beautyflow');
   console.log('👤 Usuário criado: admin@beautyflow.com / admin123');
   console.log(`📊 ${todosServicos.length} serviços criados`);
 }
