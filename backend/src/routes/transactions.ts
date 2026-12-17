@@ -1,6 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
+import { findForeignReference } from '../lib/ownership';
 
 const createTransactionSchema = z.object({
   type: z.enum(['INCOME', 'EXPENSE']),
@@ -39,6 +40,13 @@ export async function transactionRoutes(fastify: FastifyInstance) {
     const where: any = {
       establishmentId: user.establishments[0].id,
     };
+
+    if (type && !['INCOME', 'EXPENSE'].includes(type)) {
+      return reply.status(400).send({ error: 'Tipo inválido' });
+    }
+    if ((startDate && isNaN(Date.parse(startDate))) || (endDate && isNaN(Date.parse(endDate)))) {
+      return reply.status(400).send({ error: 'Data inválida' });
+    }
 
     if (startDate || endDate) {
       where.createdAt = {};
@@ -114,6 +122,15 @@ export async function transactionRoutes(fastify: FastifyInstance) {
         return reply.status(404).send({ error: 'Estabelecimento não encontrado' });
       }
 
+      const foreign = await findForeignReference(user.establishments[0].id, {
+        clientId: body.clientId,
+        professionalId: body.professionalId,
+        appointmentId: body.appointmentId,
+      });
+      if (foreign) {
+        return reply.status(404).send({ error: `${foreign} não encontrado` });
+      }
+
       const transaction = await prisma.transaction.create({
         data: {
           type: body.type,
@@ -160,6 +177,15 @@ export async function transactionRoutes(fastify: FastifyInstance) {
 
       if (!user || !user.establishments[0]) {
         return reply.status(404).send({ error: 'Estabelecimento não encontrado' });
+      }
+
+      const foreign = await findForeignReference(user.establishments[0].id, {
+        clientId: body.clientId,
+        professionalId: body.professionalId,
+        appointmentId: body.appointmentId,
+      });
+      if (foreign) {
+        return reply.status(404).send({ error: `${foreign} não encontrado` });
       }
 
       const transaction = await prisma.transaction.updateMany({

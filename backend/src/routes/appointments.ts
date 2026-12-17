@@ -1,6 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
+import { findForeignReference } from '../lib/ownership';
 
 const createAppointmentSchema = z.object({
   clientId: z.string(),
@@ -44,6 +45,14 @@ export async function appointmentRoutes(fastify: FastifyInstance) {
     const where: any = {
       establishmentId: user.establishments[0].id,
     };
+
+    const validStatuses = ['PENDING', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'NO_SHOW'];
+    if (status && !validStatuses.includes(status)) {
+      return reply.status(400).send({ error: 'Status inválido' });
+    }
+    if ((startDate && isNaN(Date.parse(startDate))) || (endDate && isNaN(Date.parse(endDate)))) {
+      return reply.status(400).send({ error: 'Data inválida' });
+    }
 
     if (startDate || endDate) {
       where.startTime = {};
@@ -91,9 +100,19 @@ export async function appointmentRoutes(fastify: FastifyInstance) {
         return reply.status(404).send({ error: 'Estabelecimento não encontrado' });
       }
 
+      // Todas as referências precisam pertencer a este estabelecimento
+      const foreign = await findForeignReference(user.establishments[0].id, {
+        clientId: body.clientId,
+        professionalId: body.professionalId,
+        serviceId: body.serviceId,
+      });
+      if (foreign) {
+        return reply.status(404).send({ error: `${foreign} não encontrado` });
+      }
+
       // Buscar serviço para obter duração
-      const service = await prisma.service.findUnique({
-        where: { id: body.serviceId },
+      const service = await prisma.service.findFirst({
+        where: { id: body.serviceId, establishmentId: user.establishments[0].id },
       });
 
       if (!service) {
@@ -101,6 +120,9 @@ export async function appointmentRoutes(fastify: FastifyInstance) {
       }
 
       const startTime = new Date(body.startTime);
+      if (isNaN(startTime.getTime())) {
+        return reply.status(400).send({ error: 'Data/hora inválida' });
+      }
       const endTime = new Date(startTime.getTime() + service.duration * 60000);
 
       // Validação de conflitos removida para permitir encaixes/agendamentos sobrepostos
@@ -204,6 +226,18 @@ export async function appointmentRoutes(fastify: FastifyInstance) {
         return reply.status(404).send({ error: 'Agendamento não encontrado' });
       }
 
+      const foreign = await findForeignReference(user.establishments[0].id, {
+        clientId: body.clientId,
+        professionalId: body.professionalId,
+        serviceId: body.serviceId,
+      });
+      if (foreign) {
+        return reply.status(404).send({ error: `${foreign} não encontrado` });
+      }
+      if (body.startTime && isNaN(Date.parse(body.startTime))) {
+        return reply.status(400).send({ error: 'Data/hora inválida' });
+      }
+
       const updateData: any = {};
       if (body.clientId) updateData.clientId = body.clientId;
       if (body.serviceId) updateData.serviceId = body.serviceId;
@@ -213,7 +247,7 @@ export async function appointmentRoutes(fastify: FastifyInstance) {
 
       if (body.startTime) {
         const service = body.serviceId
-          ? await prisma.service.findUnique({ where: { id: body.serviceId } })
+          ? await prisma.service.findFirst({ where: { id: body.serviceId, establishmentId: user.establishments[0].id } })
           : existingAppointment.service;
 
         if (service) {

@@ -16,6 +16,13 @@ const loginSchema = z.object({
   password: z.string().min(1),
 });
 
+// Rate-limit simples em memória para login: 10 tentativas falhas por
+// email+IP em 15 minutos. (Em produção com múltiplas instâncias, trocar
+// por @fastify/rate-limit com store compartilhado.)
+const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+const LOGIN_MAX_ATTEMPTS = 10;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+
 export async function authRoutes(fastify: FastifyInstance) {
   // Registro
   fastify.post('/auth/register', async (request, reply) => {
@@ -59,7 +66,7 @@ export async function authRoutes(fastify: FastifyInstance) {
         userId: user.id,
         email: user.email,
         role: user.role,
-      });
+      }, { expiresIn: '7d' });
 
       return reply.status(201).send({
         user: {
@@ -108,6 +115,23 @@ export async function authRoutes(fastify: FastifyInstance) {
     try {
       const body = loginSchema.parse(request.body);
 
+      const attemptKey = `${body.email.toLowerCase()}:${request.ip}`;
+      const now = Date.now();
+      const attempts = loginAttempts.get(attemptKey);
+      if (attempts && attempts.resetAt > now && attempts.count >= LOGIN_MAX_ATTEMPTS) {
+        return reply.status(429).send({
+          error: 'Muitas tentativas de login. Tente novamente em alguns minutos.',
+        });
+      }
+      const registerFailure = () => {
+        const current = loginAttempts.get(attemptKey);
+        if (!current || current.resetAt <= now) {
+          loginAttempts.set(attemptKey, { count: 1, resetAt: now + LOGIN_WINDOW_MS });
+        } else {
+          current.count += 1;
+        }
+      };
+
       // Buscar usuário
       const user = await prisma.user.findUnique({
         where: { email: body.email },
@@ -117,6 +141,7 @@ export async function authRoutes(fastify: FastifyInstance) {
       });
 
       if (!user) {
+        registerFailure();
         return reply.status(401).send({
           error: 'Email ou senha inválidos',
         });
@@ -126,17 +151,20 @@ export async function authRoutes(fastify: FastifyInstance) {
       const isValidPassword = await comparePassword(body.password, user.password);
 
       if (!isValidPassword) {
+        registerFailure();
         return reply.status(401).send({
           error: 'Email ou senha inválidos',
         });
       }
+
+      loginAttempts.delete(attemptKey);
 
       // Gerar token JWT
       const token = fastify.jwt.sign({
         userId: user.id,
         email: user.email,
         role: user.role,
-      });
+      }, { expiresIn: '7d' });
 
       return reply.send({
         user: {
