@@ -86,12 +86,18 @@ export async function transactionRoutes(fastify: FastifyInstance) {
       .filter((t) => t.type === 'EXPENSE')
       .reduce((sum, t) => sum + t.amount, 0);
 
-    // Calcular ganhos do profissional (se filtrado)
+    // Comissão do profissional (se filtrado): percentual cadastrado sobre
+    // a receita dos atendimentos dele — não a receita bruta.
     let professionalEarnings = 0;
     if (professionalId) {
-      professionalEarnings = transactions
+      const professional = await prisma.professional.findFirst({
+        where: { id: professionalId, establishmentId: user.establishments[0].id },
+        select: { commission: true },
+      });
+      const gross = transactions
         .filter((t) => t.type === 'INCOME' && t.professionalId === professionalId)
         .reduce((sum, t) => sum + t.amount, 0);
+      professionalEarnings = gross * ((professional?.commission ?? 0) / 100);
     }
 
     return reply.send({

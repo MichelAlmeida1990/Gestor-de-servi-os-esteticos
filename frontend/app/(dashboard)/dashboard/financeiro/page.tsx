@@ -267,7 +267,7 @@ export default function FinanceiroPage() {
           <h1 className="text-3xl font-bold">Financeiro</h1>
           <p className="text-muted-foreground">
             {selectedProfessionalId
-              ? `Ganhos de ${professionals.find(p => p.id === selectedProfessionalId)?.name || 'Profissional'}`
+              ? `Comissão de ${professionals.find(p => p.id === selectedProfessionalId)?.name || 'Profissional'}`
               : 'Controle suas receitas e despesas'}
           </p>
         </div>
@@ -468,7 +468,7 @@ export default function FinanceiroPage() {
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium flex items-center gap-2">
                   <User className="w-4 h-4" />
-                  Ganhos do Profissional
+                  Comissão do Profissional
                 </CardTitle>
                 <span className="text-2xl">💼</span>
               </CardHeader>
