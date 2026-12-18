@@ -15,7 +15,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Clock, Pencil, Trash2 } from 'lucide-react';
 import { API_URL } from '@/lib/api';
 
 interface Professional {
@@ -27,6 +27,35 @@ interface Professional {
   commission: number;
   isActive: boolean;
   createdAt: string;
+  workSchedules?: WorkSchedule[];
+}
+
+interface WorkSchedule {
+  id: string;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  isActive: boolean;
+}
+
+interface DaySchedule {
+  dayOfWeek: number;
+  isActive: boolean;
+  startTime: string;
+  endTime: string;
+}
+
+const DAY_NAMES = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+
+// Sem grade cadastrada, a página pública usa seg–sáb 09:00–18:00;
+// o diálogo já abre com esse padrão para a dona só ajustar.
+function defaultWeek(): DaySchedule[] {
+  return DAY_NAMES.map((_, dayOfWeek) => ({
+    dayOfWeek,
+    isActive: dayOfWeek >= 1 && dayOfWeek <= 6,
+    startTime: '09:00',
+    endTime: '18:00',
+  }));
 }
 
 export default function ProfissionaisPage() {
@@ -37,6 +66,10 @@ export default function ProfissionaisPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [editingProfessional, setEditingProfessional] = useState<Professional | null>(null);
   const [deletingProfessional, setDeletingProfessional] = useState<Professional | null>(null);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [scheduleProfessional, setScheduleProfessional] = useState<Professional | null>(null);
+  const [week, setWeek] = useState<DaySchedule[]>(defaultWeek());
+  const [savingSchedule, setSavingSchedule] = useState(false);
   const { toast } = useToast();
   const [formData, setFormData] = useState({
     name: '',
@@ -137,6 +170,79 @@ export default function ProfissionaisPage() {
       commission: professional.commission,
     });
     setEditOpen(true);
+  };
+
+  const handleOpenSchedule = (professional: Professional) => {
+    const base = defaultWeek();
+    if (professional.workSchedules && professional.workSchedules.length > 0) {
+      for (const day of base) {
+        const saved = professional.workSchedules.find((s) => s.dayOfWeek === day.dayOfWeek);
+        if (saved) {
+          day.isActive = saved.isActive;
+          day.startTime = saved.startTime;
+          day.endTime = saved.endTime;
+        } else {
+          day.isActive = false;
+        }
+      }
+    }
+    setWeek(base);
+    setScheduleProfessional(professional);
+    setScheduleOpen(true);
+  };
+
+  const handleSaveSchedule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!scheduleProfessional) return;
+    const invalid = week.find((d) => d.isActive && d.endTime <= d.startTime);
+    if (invalid) {
+      toast({
+        title: 'Horário inválido',
+        description: `${DAY_NAMES[invalid.dayOfWeek]}: o horário final deve ser depois do inicial.`,
+        variant: 'destructive',
+      });
+      return;
+    }
+    setSavingSchedule(true);
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(
+        `${API_URL}/professionals/${scheduleProfessional.id}/work-schedules`,
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ schedules: week }),
+        },
+      );
+      if (response.ok) {
+        toast({
+          title: 'Grade de horários salva!',
+          description: 'A página pública de agendamento já usa os novos horários.',
+          variant: 'success',
+        });
+        setScheduleOpen(false);
+        setScheduleProfessional(null);
+        loadProfessionals();
+      } else {
+        const data = await response.json();
+        toast({
+          title: 'Erro',
+          description: data.error || 'Erro ao salvar grade de horários',
+          variant: 'destructive',
+        });
+      }
+    } catch (error) {
+      toast({
+        title: 'Erro',
+        description: 'Erro ao conectar com o servidor',
+        variant: 'destructive',
+      });
+    } finally {
+      setSavingSchedule(false);
+    }
   };
 
   const handleDelete = async () => {
@@ -325,6 +431,81 @@ export default function ProfissionaisPage() {
           </DialogContent>
         </Dialog>
 
+        {/* Dialog de Grade de Horários */}
+        <Dialog open={scheduleOpen} onOpenChange={setScheduleOpen}>
+          <DialogContent className="max-w-[calc(100%-1rem)] p-4 sm:max-w-lg sm:p-6">
+            <DialogHeader>
+              <DialogTitle>Horários de {scheduleProfessional?.name}</DialogTitle>
+              <DialogDescription>
+                Dias e horários de trabalho. A página pública de agendamento
+                só oferece horários dentro desta grade.
+              </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleSaveSchedule} className="min-w-0 space-y-3">
+              {week.map((day) => (
+                <div key={day.dayOfWeek} className="flex min-w-0 items-center gap-2">
+                  <label className="flex w-24 shrink-0 items-center gap-1.5 sm:w-28 sm:gap-2">
+                    <input
+                      type="checkbox"
+                      checked={day.isActive}
+                      onChange={(e) =>
+                        setWeek(week.map((d) =>
+                          d.dayOfWeek === day.dayOfWeek
+                            ? { ...d, isActive: e.target.checked }
+                            : d,
+                        ))
+                      }
+                    />
+                    <span className="text-sm">{DAY_NAMES[day.dayOfWeek]}</span>
+                  </label>
+                  <Input
+                    type="time"
+                    className="min-w-0 flex-1 px-1.5 text-sm"
+                    aria-label={`${DAY_NAMES[day.dayOfWeek]} início`}
+                    value={day.startTime}
+                    disabled={!day.isActive}
+                    onChange={(e) =>
+                      setWeek(week.map((d) =>
+                        d.dayOfWeek === day.dayOfWeek
+                          ? { ...d, startTime: e.target.value }
+                          : d,
+                      ))
+                    }
+                  />
+                  <span className="text-muted-foreground shrink-0 text-sm">até</span>
+                  <Input
+                    type="time"
+                    className="min-w-0 flex-1 px-1.5 text-sm"
+                    aria-label={`${DAY_NAMES[day.dayOfWeek]} fim`}
+                    value={day.endTime}
+                    disabled={!day.isActive}
+                    onChange={(e) =>
+                      setWeek(week.map((d) =>
+                        d.dayOfWeek === day.dayOfWeek
+                          ? { ...d, endTime: e.target.value }
+                          : d,
+                      ))
+                    }
+                  />
+                </div>
+              ))}
+              <div className="flex gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => setScheduleOpen(false)}
+                >
+                  Cancelar
+                </Button>
+                <Button type="submit" className="flex-1" disabled={savingSchedule}>
+                  {savingSchedule ? 'Salvando...' : 'Salvar horários'}
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+
         {/* Dialog de Confirmação de Exclusão */}
         <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
           <DialogContent>
@@ -392,6 +573,14 @@ export default function ProfissionaisPage() {
                     </TableCell>
                     <TableCell>
                       <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          title="Grade de horários"
+                          onClick={() => handleOpenSchedule(professional)}
+                        >
+                          <Clock className="w-4 h-4" />
+                        </Button>
                         <Button
                           variant="outline"
                           size="sm"

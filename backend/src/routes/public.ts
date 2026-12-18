@@ -109,7 +109,7 @@ async function eligibleProfessionals(establishmentId: string, serviceId: string)
       isActive: true,
       ...(linkedIds.length > 0 ? { id: { in: linkedIds } } : {}),
     },
-    include: { workSchedules: { where: { isActive: true } } },
+    include: { workSchedules: true },
     orderBy: { name: 'asc' },
   });
 }
@@ -123,7 +123,7 @@ function workWindow(professional: ProfessionalWithSchedule, date: string) {
       ? { start: minutesOf(DEFAULT_SCHEDULE.startTime), end: minutesOf(DEFAULT_SCHEDULE.endTime) }
       : null;
   }
-  const schedule = professional.workSchedules.find((s) => s.dayOfWeek === dow);
+  const schedule = professional.workSchedules.find((s) => s.dayOfWeek === dow && s.isActive);
   if (!schedule) return null;
   return { start: minutesOf(schedule.startTime), end: minutesOf(schedule.endTime) };
 }
