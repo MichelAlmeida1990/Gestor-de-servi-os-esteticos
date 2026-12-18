@@ -433,7 +433,7 @@ export default function ProfissionaisPage() {
 
         {/* Dialog de Grade de Horários */}
         <Dialog open={scheduleOpen} onOpenChange={setScheduleOpen}>
-          <DialogContent>
+          <DialogContent className="max-w-[calc(100%-1rem)] p-4 sm:max-w-lg sm:p-6">
             <DialogHeader>
               <DialogTitle>Horários de {scheduleProfessional?.name}</DialogTitle>
               <DialogDescription>
@@ -441,10 +441,10 @@ export default function ProfissionaisPage() {
                 só oferece horários dentro desta grade.
               </DialogDescription>
             </DialogHeader>
-            <form onSubmit={handleSaveSchedule} className="space-y-3">
+            <form onSubmit={handleSaveSchedule} className="min-w-0 space-y-3">
               {week.map((day) => (
-                <div key={day.dayOfWeek} className="flex items-center gap-3">
-                  <label className="flex items-center gap-2 w-28 shrink-0">
+                <div key={day.dayOfWeek} className="flex min-w-0 items-center gap-2">
+                  <label className="flex w-24 shrink-0 items-center gap-1.5 sm:w-28 sm:gap-2">
                     <input
                       type="checkbox"
                       checked={day.isActive}
@@ -460,6 +460,7 @@ export default function ProfissionaisPage() {
                   </label>
                   <Input
                     type="time"
+                    className="min-w-0 flex-1 px-1.5 text-sm"
                     aria-label={`${DAY_NAMES[day.dayOfWeek]} início`}
                     value={day.startTime}
                     disabled={!day.isActive}
@@ -471,9 +472,10 @@ export default function ProfissionaisPage() {
                       ))
                     }
                   />
-                  <span className="text-muted-foreground text-sm">até</span>
+                  <span className="text-muted-foreground shrink-0 text-sm">até</span>
                   <Input
                     type="time"
+                    className="min-w-0 flex-1 px-1.5 text-sm"
                     aria-label={`${DAY_NAMES[day.dayOfWeek]} fim`}
                     value={day.endTime}
                     disabled={!day.isActive}
