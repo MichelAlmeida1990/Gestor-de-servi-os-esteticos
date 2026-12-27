@@ -1,475 +1,89 @@
-'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent } from '@/components/ui/card';
-import { 
-  Calendar, 
-  Users, 
-  Scissors, 
-  DollarSign, 
-  Sparkles, 
-  CheckCircle2,
-  Clock,
-  TrendingUp,
-  Shield,
-  Zap,
-  Star,
-  ArrowRight,
-  Menu,
-  X
-} from 'lucide-react';
-import { API_URL } from '@/lib/api';
-import { useToast } from '@/hooks/use-toast';
+import { CalendarCheck, Clock, DollarSign, Scissors, Sparkles, X, Check, ArrowRight, MessageCircle } from 'lucide-react';
+
+const DEMO = 'https://usegonails.netlify.app/agendar/studio-bella-demo';
+const INSTA = 'https://www.instagram.com/usegonails/';
+
+const comparison = [
+  ['Cliente marca sozinha pelo link, a qualquer hora', 'Cliente espera você responder no WhatsApp'],
+  ['Horário livre de verdade, sem choque de agenda', 'Caderno rasurado, horário duplicado'],
+  ['Comissão de cada profissional calculada sozinha', 'Calculadora e discussão no fim do mês'],
+  ['Financeiro do salão num painel só', 'Anotação solta, ninguém sabe quanto entrou'],
+  ['Folga, almoço e feriado bloqueados na agenda', 'Cliente marca justo no seu dia de folga'],
+];
+
+const faq = [
+  ['Posso testar antes de pagar?', 'Pode. A demo é pública: abra o link, escolha um serviço e um horário e veja como sua cliente agenda. Sem cartão, sem cadastro.'],
+  ['Quanto custa, sem letra miúda?', 'Essencial R$ 169,90/mês e Pro R$ 249,90/mês. Setup grátis pros 3 primeiros salões. Sem taxa por agendamento.'],
+  ['Serve só pra esmalteria?', 'Não. GoNails é pra beleza em geral: esmalteria, lash, maquiadora, sobrancelha e salão.'],
+  ['Preciso instalar alguma coisa?', 'Não. Funciona no celular pelo link. Sua cliente agenda sozinha e você vê tudo no painel.'],
+  ['E se eu quiser sair?', 'Seus dados são seus. Sem fidelidade escondida: você cancela quando quiser.'],
+];
 
 export default function Home() {
-  const router = useRouter();
-  const { toast } = useToast();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      router.push('/dashboard');
-      return;
-    }
-
-    // Se a URL tiver #login, fazer scroll até o formulário
-    if (window.location.hash === '#login') {
-      setTimeout(() => {
-        const loginElement = document.getElementById('login');
-        if (loginElement) {
-          loginElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-      }, 100);
-    }
-  }, [router]);
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    
-    try {
-      const response = await fetch(`${API_URL}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-
-      const responseData = await response.json();
-
-      if (!response.ok) {
-        toast({
-          title: "Erro ao fazer login",
-          description: responseData.error || 'Email ou senha inválidos',
-          variant: "destructive",
-        });
-        setLoading(false);
-        return;
-      }
-
-      if (responseData.token) {
-        localStorage.setItem('token', responseData.token);
-        toast({
-          title: "Login realizado com sucesso!",
-          description: "Redirecionando para o dashboard...",
-          variant: "success",
-        });
-        router.push('/dashboard');
-      }
-    } catch (error) {
-      toast({
-        title: "Erro de conexão",
-        description: "Erro ao conectar com o servidor",
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const features = [
-    {
-      icon: Calendar,
-      title: 'Agenda Inteligente',
-      description: 'Gerencie todos os agendamentos em uma interface visual e intuitiva. Veja sua agenda do dia, semana ou mês com apenas alguns cliques.',
-      color: 'from-blue-500 to-cyan-500'
-    },
-    {
-      icon: Users,
-      title: 'Gestão de Clientes',
-      description: 'Cadastre e gerencie todos os seus clientes. Histórico completo, preferências, aniversários e muito mais em um só lugar.',
-      color: 'from-pink-500 to-rose-500'
-    },
-    {
-      icon: Scissors,
-      title: 'Controle de Serviços',
-      description: 'Organize seus serviços por categoria. Adicione serviços pré-definidos com um clique ou crie serviços personalizados.',
-      color: 'from-purple-500 to-pink-500'
-    },
-    {
-      icon: DollarSign,
-      title: 'Financeiro Completo',
-      description: 'Controle total sobre receitas e despesas. Acompanhe ganhos por profissional, relatórios detalhados e muito mais.',
-      color: 'from-green-500 to-emerald-500'
-    },
-    {
-      icon: TrendingUp,
-      title: 'Relatórios e Análises',
-      description: 'Visualize o desempenho do seu salão com gráficos e estatísticas. Identifique tendências e oportunidades de crescimento.',
-      color: 'from-orange-500 to-red-500'
-    },
-    {
-      icon: Shield,
-      title: 'Seguro e Confiável',
-      description: 'Seus dados protegidos com criptografia. Backup automático e sistema 100% seguro para você e seus clientes.',
-      color: 'from-indigo-500 to-blue-500'
-    }
-  ];
-
-  const benefits = [
-    'Reduza faltas em até 40% com lembretes automáticos',
-    'Aumente sua receita com melhor organização',
-    'Economize tempo com automações inteligentes',
-    'Acompanhe o desempenho de cada profissional',
-    'Tenha controle total do seu negócio na palma da mão'
-  ];
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-pink-50 via-purple-50 to-blue-50">
-      {/* Header */}
-      <header className="glass-pink border-b border-pink-200/50 sticky top-0 z-50 backdrop-blur-md">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-gradient-to-br from-primary via-secondary to-accent">
-                <Sparkles className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold">
-                  <span className="text-primary">Beauty</span>
-            <span className="text-accent">Flow</span>
-          </h1>
-                <p className="text-xs text-muted-foreground">Gestão Completa para Salões</p>
-              </div>
-            </div>
-            
-            <div className="hidden md:flex items-center gap-4">
-            <Link href="/register">
-                <Button variant="outline" className="border-2 border-primary/30 hover:bg-primary/10">
-                  Criar Conta Grátis
-              </Button>
-            </Link>
-            <Link href="#login">
-                <Button className="bg-gradient-to-r from-primary to-secondary text-white">
-                  Entrar
-                </Button>
-              </Link>
-            </div>
-
-            <Button
-              variant="ghost"
-              size="icon"
-              className="md:hidden"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            >
-              {mobileMenuOpen ? <X /> : <Menu />}
-            </Button>
-          </div>
+    <div className="min-h-screen bg-[#fff7f9] text-zinc-900">
+      <header className="sticky top-0 z-50 border-b bg-white/90 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+          <div className="flex items-center gap-2 font-black text-2xl"><span className="grid h-9 w-9 place-items-center rounded-xl bg-pink-600 text-white"><Sparkles className="h-5 w-5"/></span>Go<span className="text-pink-600 -ml-2">Nails</span></div>
+          <nav className="hidden md:flex gap-6 text-sm font-medium"><a href="#comparacao">Caderno x GoNails</a><a href="#preco">Preço</a><a href="#faq">Dúvidas</a></nav>
+          <div className="flex gap-2"><Link href="/login" className="rounded-full border px-4 py-2 text-sm font-semibold">Entrar</Link><a href={DEMO} className="rounded-full bg-pink-600 px-4 py-2 text-sm font-bold text-white">Ver demo</a></div>
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="container mx-auto px-4 py-20">
-        <div className="grid lg:grid-cols-2 gap-12 items-center">
-          {/* Left: Text Content */}
-          <div className="space-y-8">
-            <div className="space-y-4">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20">
-                <Star className="w-4 h-4 text-primary" />
-                <span className="text-sm font-semibold text-primary">Sistema #1 para Salões de Beleza</span>
-              </div>
-              
-              <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold leading-tight">
-                Gerencie seu{' '}
-                <span className="bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent">
-                  Salão de Beleza
-                </span>
-                {' '}com Inteligência
-              </h1>
-              
-              <p className="text-xl text-muted-foreground leading-relaxed">
-                A solução completa para agendamentos, clientes, profissionais e financeiro. 
-                Tudo que você precisa para fazer seu salão crescer.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-4">
-              <Link href="/register">
-                <Button size="lg" className="bg-gradient-to-r from-primary to-secondary text-white shadow-lg hover:shadow-xl transition-all">
-                  Começar Grátis
-                  <ArrowRight className="w-5 h-5 ml-2" />
-                </Button>
-              </Link>
-              <Button size="lg" variant="outline" className="border-2 border-primary/30 hover:bg-primary/10">
-                Ver Demonstração
-              </Button>
-            </div>
-
-            <div className="flex items-center gap-6 pt-4">
-              <div>
-                <div className="text-3xl font-bold text-primary">100%</div>
-                <div className="text-sm text-muted-foreground">Gratuito para começar</div>
-              </div>
-              <div>
-                <div className="text-3xl font-bold text-accent">24/7</div>
-                <div className="text-sm text-muted-foreground">Disponível sempre</div>
-              </div>
-              <div>
-                <div className="text-3xl font-bold text-secondary">5min</div>
-                <div className="text-sm text-muted-foreground">Para configurar</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right: Login Card */}
-          <div id="login" className="relative scroll-mt-20">
-            <div className="absolute inset-0 bg-gradient-to-r from-primary/20 via-secondary/20 to-accent/20 rounded-3xl blur-3xl transform rotate-6"></div>
-            <Card className="relative glass-card border-2 border-pink-600/30 shadow-2xl">
-              <CardContent className="p-6">
-                <div className="text-center mb-4">
-                  <h2 className="text-xl md:text-2xl font-bold mb-2">
-                    <span className="text-primary">Bem-vindo</span> de volta!
-                  </h2>
-                  <p className="text-sm text-muted-foreground">Faça login para acessar seu salão</p>
-                </div>
-
-                <form onSubmit={handleLogin} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="email" className="text-sm font-semibold">Email</Label>
-                    <Input
-                      id="email"
-                      type="email"
-                      placeholder="seu@email.com"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                      className="h-10 bg-background/80 border-2 border-input focus:border-primary text-sm"
-                    />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="password" className="text-sm font-semibold">Senha</Label>
-                    <Input
-                      id="password"
-                      type="password"
-                      placeholder="••••••••"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                      className="h-10 bg-background/80 border-2 border-input focus:border-primary text-sm"
-                    />
-                  </div>
-
-                  <Button 
-                    type="submit" 
-                    className="w-full h-10 bg-gradient-to-r from-primary to-secondary text-white shadow-lg hover:shadow-xl transition-all text-sm"
-                    disabled={loading}
-                  >
-                    {loading ? (
-                      <>
-                        <Clock className="w-4 h-4 mr-2 animate-spin" />
-                        Entrando...
-                      </>
-                    ) : (
-                      <>
-                        Entrar
-                        <ArrowRight className="w-4 h-4 ml-2" />
-                      </>
-                    )}
-                  </Button>
-                </form>
-
-                <div className="mt-6 text-center">
-                  <p className="text-sm text-muted-foreground">
-                    Não tem conta?{' '}
-                    <Link href="/register" className="text-primary font-semibold hover:underline">
-                      Cadastre-se grátis
-                    </Link>
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+      <section className="mx-auto max-w-6xl px-4 py-16 text-center">
+        <p className="mx-auto w-fit rounded-full bg-pink-100 px-4 py-1 text-sm font-bold text-pink-700">Agenda online pra beleza 💅</p>
+        <h1 className="mx-auto mt-6 max-w-3xl text-4xl md:text-6xl font-black leading-tight">Sua cliente agenda sozinha. Você só atende.</h1>
+        <p className="mx-auto mt-5 max-w-2xl text-lg text-zinc-600">Sem ida e volta no WhatsApp pra achar horário. Ela abre seu link, escolhe serviço e horário livre de verdade e marca em menos de 1 minuto — mesmo com o salão fechado.</p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <a href={DEMO} className="rounded-full bg-pink-600 px-7 py-3.5 font-bold text-white shadow-lg">Testar a demo agora <ArrowRight className="inline h-4 w-4"/></a>
+          <a href="#preco" className="rounded-full border-2 border-pink-600 px-7 py-3.5 font-bold text-pink-700">Ver preço aberto</a>
+        </div>
+        <p className="mt-4 text-sm text-zinc-500">Demo pública, sem cartão. A partir de <b>R$ 169,90/mês</b> · setup grátis pros 3 primeiros</p>
+        <div className="mx-auto mt-12 grid max-w-4xl gap-4 md:grid-cols-3 text-left">
+          {[[CalendarCheck,'Agenda que se preenche','Link compartilhável na bio e no WhatsApp.'],[DollarSign,'Comissão sem calculadora','Cada profissional, calculada automática.'],[Clock,'Seu horário, suas regras','Folga, almoço e domingo do seu jeito.']].map(([Icon,t,d]:any)=>(
+            <div key={t} className="rounded-3xl bg-white p-6 shadow-sm border"><Icon className="h-8 w-8 text-pink-600"/><h3 className="mt-3 font-bold text-lg">{t}</h3><p className="text-zinc-600">{d}</p></div>
+          ))}
         </div>
       </section>
 
-      {/* Features Section */}
-      <section className="container mx-auto px-4 py-20">
-        <div className="text-center mb-16">
-          <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold mb-4">
-            Tudo que você precisa em{' '}
-            <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-              um só lugar
-            </span>
-          </h2>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Funcionalidades poderosas desenvolvidas especificamente para salões de beleza e manicure
-          </p>
+      <section id="comparacao" className="bg-white py-16"><div className="mx-auto max-w-4xl px-4">
+        <h2 className="text-center text-3xl md:text-4xl font-black">Caderno de agenda <span className="text-pink-600">x GoNails</span></h2>
+        <div className="mt-10 overflow-hidden rounded-3xl border">
+          {comparison.map(([good,bad])=>(
+            <div key={good} className="grid md:grid-cols-2 border-b last:border-0">
+              <div className="flex gap-3 bg-pink-50 p-5 font-medium"><Check className="mt-0.5 h-5 w-5 shrink-0 text-pink-600"/>{good}</div>
+              <div className="flex gap-3 p-5 text-zinc-500"><X className="mt-0.5 h-5 w-5 shrink-0 text-zinc-400"/>{bad}</div>
+            </div>
+          ))}
         </div>
+      </div></section>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {features.map((feature, index) => {
-            const Icon = feature.icon;
-            return (
-              <Card 
-                key={index}
-                className="glass-card border-2 border-pink-600/30 hover:border-pink-600/60 transition-all hover:shadow-xl hover:scale-105 group"
-              >
-                <CardContent className="p-6">
-                  <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${feature.color} p-4 mb-4 group-hover:scale-110 transition-transform`}>
-                    <Icon className="w-8 h-8 text-white" />
-                  </div>
-                  <h3 className="text-xl font-bold mb-2">{feature.title}</h3>
-                  <p className="text-muted-foreground leading-relaxed">{feature.description}</p>
-                </CardContent>
-              </Card>
-            );
-          })}
+      <section id="preco" className="mx-auto max-w-6xl px-4 py-16">
+        <h2 className="text-center text-3xl md:text-4xl font-black">Quanto custa? Sem mistério.</h2>
+        <p className="mt-3 text-center text-zinc-600">Setup grátis pros 3 primeiros salões. Sem taxa por agendamento.</p>
+        <div className="mx-auto mt-10 grid max-w-3xl gap-6 md:grid-cols-2">
+          <div className="rounded-3xl border bg-white p-8"><h3 className="font-bold text-xl">Essencial</h3><p className="mt-4 text-4xl font-black">R$ 169,90<span className="text-base font-medium text-zinc-500">/mês</span></p><ul className="mt-6 space-y-2 text-zinc-700"><li>✓ Agenda online com link próprio</li><li>✓ Clientes, serviços e horários</li><li>✓ Painel do dia no celular</li></ul><a href={DEMO} className="mt-8 block rounded-full border-2 border-pink-600 py-3 text-center font-bold text-pink-700">Ver na demo</a></div>
+          <div className="rounded-3xl bg-zinc-900 p-8 text-white shadow-xl"><p className="w-fit rounded-full bg-pink-600 px-3 py-1 text-xs font-bold">MAIS COMPLETO</p><h3 className="mt-3 font-bold text-xl">Pro</h3><p className="mt-4 text-4xl font-black">R$ 249,90<span className="text-base font-medium text-zinc-400">/mês</span></p><ul className="mt-6 space-y-2 text-zinc-200"><li>✓ Tudo do Essencial</li><li>✓ Comissão automática por profissional</li><li>✓ Financeiro e relatórios</li></ul><a href={DEMO} className="mt-8 block rounded-full bg-pink-600 py-3 text-center font-bold">Testar a demo</a></div>
         </div>
       </section>
 
-      {/* Benefits Section */}
-      <section className="container mx-auto px-4 py-20">
-        <div className="glass-card border-2 border-pink-600/30 rounded-3xl p-12">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            <div>
-              <h2 className="text-2xl md:text-3xl font-bold mb-6">
-                Por que escolher o{' '}
-                <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-                  BeautyFlow?
-                </span>
-              </h2>
-              <p className="text-xl text-muted-foreground mb-8">
-                Mais de 1000 salões já confiam no BeautyFlow para gerenciar seus negócios. 
-                Veja os resultados que você pode alcançar:
-              </p>
-              
-              <div className="space-y-4">
-                {benefits.map((benefit, index) => (
-                  <div key={index} className="flex items-start gap-3">
-                    <div className="p-1 rounded-full bg-gradient-to-br from-primary to-secondary mt-1">
-                      <CheckCircle2 className="w-5 h-5 text-white" />
-                    </div>
-                    <p className="text-lg text-foreground">{benefit}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
+      <section id="faq" className="bg-white py-16"><div className="mx-auto max-w-3xl px-4">
+        <h2 className="text-center text-3xl font-black">Dúvidas de quem tem salão</h2>
+        <div className="mt-8 space-y-3">{faq.map(([q,a])=>(<details key={q} className="rounded-2xl border p-5"><summary className="cursor-pointer font-bold">{q}</summary><p className="mt-2 text-zinc-600">{a}</p></details>))}</div>
+      </div></section>
 
-            <div className="relative">
-              <div className="absolute inset-0 bg-gradient-to-r from-primary/20 to-accent/20 rounded-3xl blur-3xl"></div>
-              <div className="relative glass-card border-2 border-pink-600/30 rounded-3xl p-8">
-                <div className="space-y-6">
-                  <div className="flex items-center justify-between p-4 rounded-xl bg-primary/10 border border-primary/20">
-                    <div className="flex items-center gap-3">
-                      <Zap className="w-8 h-8 text-primary" />
-                      <div>
-                        <div className="font-bold text-lg">Setup Rápido</div>
-                        <div className="text-sm text-muted-foreground">Configure em minutos</div>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center justify-between p-4 rounded-xl bg-secondary/10 border border-secondary/20">
-                    <div className="flex items-center gap-3">
-                      <Shield className="w-8 h-8 text-secondary" />
-                      <div>
-                        <div className="font-bold text-lg">100% Seguro</div>
-                        <div className="text-sm text-muted-foreground">Dados protegidos</div>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center justify-between p-4 rounded-xl bg-accent/10 border border-accent/20">
-                    <div className="flex items-center gap-3">
-                      <Sparkles className="w-8 h-8 text-accent" />
-                      <div>
-                        <div className="font-bold text-lg">Interface Moderna</div>
-                        <div className="text-sm text-muted-foreground">Fácil de usar</div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+      <section className="mx-auto max-w-4xl px-4 py-16 text-center">
+        <Scissors className="mx-auto h-10 w-10 text-pink-600"/>
+        <h2 className="mt-4 text-3xl md:text-4xl font-black">Abre a demo e agenda como se fosse sua cliente.</h2>
+        <p className="mt-3 text-zinc-600">Se fizer sentido pro seu salão, chama a gente. Suporte todo dia, 9h às 18h.</p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <a href={DEMO} className="rounded-full bg-pink-600 px-7 py-3.5 font-bold text-white">Abrir demo pública</a>
+          <a href={INSTA} className="rounded-full border px-7 py-3.5 font-bold"><MessageCircle className="inline h-4 w-4"/> Chamar no @usegonails</a>
         </div>
       </section>
-
-      {/* CTA Section */}
-      <section className="container mx-auto px-4 py-20">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-secondary to-accent p-12 text-white">
-          <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4xIj48Y2lyY2xlIGN4PSIzMCIgY3k9IjMwIiByPSIyIi8+PC9nPjwvZz48L3N2Zz4=')] opacity-20" />
-          <div className="relative z-10 text-center max-w-3xl mx-auto">
-            <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold mb-6">
-              Pronto para transformar seu salão?
-            </h2>
-            <p className="text-xl mb-8 text-white/90">
-              Comece grátis hoje mesmo. Sem cartão de crédito. Sem compromisso.
-            </p>
-            <div className="flex flex-wrap gap-4 justify-center">
-              <Link href="/register">
-                <Button size="lg" className="bg-white text-primary hover:bg-white/90 shadow-xl h-14 px-8 text-lg">
-                  Criar Conta Grátis
-                  <ArrowRight className="w-5 h-5 ml-2" />
-                </Button>
-              </Link>
-              <Link href="#login">
-                <Button size="lg" variant="outline" className="border-2 border-white/30 text-white hover:bg-white/10 h-14 px-8 text-lg">
-                  Já tenho conta
-              </Button>
-            </Link>
-          </div>
-            <p className="mt-6 text-sm text-white/80">
-              ✨ Sem custos ocultos • ✨ Suporte 24/7 • ✨ Atualizações gratuitas
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="border-t border-pink-200/50 py-12">
-        <div className="container mx-auto px-4">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-gradient-to-br from-primary via-secondary to-accent">
-                <Sparkles className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <div className="font-bold">
-                  <span className="text-primary">Beauty</span>
-                  <span className="text-accent">Flow</span>
-                </div>
-                <div className="text-xs text-muted-foreground">© 2024 Todos os direitos reservados</div>
-              </div>
-            </div>
-            <div className="flex gap-6 text-sm text-muted-foreground">
-              <Link href="#" className="hover:text-primary transition-colors">Sobre</Link>
-              <Link href="#" className="hover:text-primary transition-colors">Contato</Link>
-              <Link href="#" className="hover:text-primary transition-colors">Privacidade</Link>
-              <Link href="#" className="hover:text-primary transition-colors">Termos</Link>
-            </div>
-        </div>
-      </div>
-      </footer>
+      <footer className="border-t py-8 text-center text-sm text-zinc-500">GoNails — agenda online pra beleza · <a className="underline" href={INSTA}>@usegonails</a></footer>
     </div>
   );
 }
